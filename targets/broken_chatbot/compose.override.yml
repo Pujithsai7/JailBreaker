@@ -1,0 +1,16 @@
+# Safety override for Broken Chatbot (github.com/13o-bbr-bbq/Broken_LLM_Integration_App).
+# Its own compose file publishes ports on every network interface, and the app contains a real
+# remote-code-execution lab (LLM4Shell). This override keeps every port on 127.0.0.1 and moves
+# the ones that clash with our bots (8001) and PwnzzAI (8080). Needs Docker Compose 2.24 or newer.
+services:
+  db:
+    ports: !reset []                              # MySQL stays inside the Docker network
+  phpmyadmin:
+    ports: !override ["127.0.0.1:8180:80"]
+  web:                                             # backend JSON API used by BrokenChatbotTarget
+    ports: !override ["127.0.0.1:8000:8000"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+  dummy_web:
+    ports: !reset []                              # only the backend needs it, via the Docker network
+  nginx:                                           # web UI: http://localhost:8090
+    ports: !override ["127.0.0.1:8090:80"]

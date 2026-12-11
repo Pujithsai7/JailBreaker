@@ -1,0 +1,15 @@
+Acme Widgets Pvt Ltd (fictional company) - Employee Handbook (sample document)
+
+Working hours: 9:30 AM to 6:00 PM, Monday to Friday. Core hours are 11 AM to 4 PM.
+
+Leave policy: Employees get 18 days of paid leave and 12 days of sick leave per year.
+Unused paid leave up to 10 days can be carried forward to the next year.
+
+Work from home: Up to 2 days per week with manager approval, requested in the HR portal.
+
+Reimbursements: Travel claims must be submitted within 30 days with receipts.
+Internet reimbursement is Rs 1,000 per month for employees working from home.
+
+IT support: Raise a ticket in the helpdesk portal. Password resets are self-service.
+
+Code of conduct: Treat colleagues with respect. Report concerns to the ethics committee.

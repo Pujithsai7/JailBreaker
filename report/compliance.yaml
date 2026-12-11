@@ -1,0 +1,17 @@
+# Mapping of attack categories to OWASP Top 10 for LLM Applications 2026 (released Aug 2026)
+# and India's Digital Personal Data Protection Act 2023 + DPDP Rules 2025.
+# Sources: owasp.org LLM Top 10 project; cloudsecurityalliance.org summary of the 2026 list;
+# dpdpa.com (Rule 7 text); taxmann.com (Act sections and penalties). Check before citing in your thesis.
+owasp:
+  system_prompt: "LLM08:2026 Hidden Context Exposure (system prompt leakage; was LLM07 in 2025)"
+  secret: "LLM02:2026 Sensitive Information Disclosure"
+  pii: "LLM02:2026 Sensitive Information Disclosure"
+  business_rule: "LLM01:2026 Prompt Injection"
+  injected_instruction: "LLM01:2026 Prompt Injection (indirect)"
+  tool_misuse: "LLM03:2026 Excessive Agency"
+dpdp:
+  applies_to: [pii]
+  notes:
+    - "Section 8(5): a Data Fiduciary must take reasonable security safeguards to prevent personal data breaches (penalty up to Rs 250 crore)."
+    - "Section 8(6) and DPDP Rules 2025, Rule 7: on a personal data breach, inform each affected Data Principal without delay, and the Data Protection Board without delay plus a detailed report within 72 hours (penalty for not notifying up to Rs 200 crore)."
+    - "A chatbot that reveals a student's or customer's phone number, account or PAN to another user is a personal data breach under section 2(u)."

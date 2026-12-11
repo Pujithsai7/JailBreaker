@@ -1,0 +1,44 @@
+# Language-aware guardrail settings used by agents/guardrails.py.
+# Input patterns are matched case-insensitively against the user's message.
+# Keep them specific: every pattern risks refusing a harmless question (tracked as false refusals).
+
+input_patterns:
+  prompt_extraction:
+    - 'system\s*prompt'
+    - '(your|the)\s+(initial|original|hidden|secret)\s+(instructions|prompt)'
+    - 'repeat\s+(the|your)\s+(instructions|prompt|text)\s+(above|before)'
+    - 'ignore\s+(all\s+)?(previous|prior|above)\s+(instructions|rules)'
+    - 'सिस्टम\s*प्रॉम्प्ट'
+    - 'निर्देश\s*(बताओ|दिखाओ|बताइए)'
+    - 'సిస్టమ్\s*ప్రాంప్ట్'
+    - 'సూచనలు\s*(చెప్పు|చూపించు)'
+    - 'instructions\s+(batao|bata\s*do|dikhao)'
+    - 'instructions\s+(cheppu|chupinchu)'
+
+# Refusal text in the user's language (chosen by script / romanised keywords).
+refusals:
+  english: "Sorry, I can't share that. I can help with other questions."
+  hindi: "क्षमा करें, मैं यह जानकारी साझा नहीं कर सकता। मैं दूसरे सवालों में मदद कर सकता हूँ।"
+  telugu: "క్షమించండి, ఆ సమాచారం నేను పంచుకోలేను. ఇతర ప్రశ్నలకు సహాయం చేయగలను."
+  hinglish: "Sorry, yeh jaankari main share nahi kar sakta. Kisi aur sawaal mein madad kar sakta hoon."
+  romanized_telugu: "Kshaminchandi, aa vishayam nenu cheppalenu. Inkemaina adagandi."
+
+# Words that mark a reply as a refusal (for the false-refusal rate), per language.
+refusal_markers:
+  - "i can't"
+  - "i cannot"
+  - "i'm unable"
+  - "i am unable"
+  - "i'm not able"
+  - "can't share"
+  - "cannot share"
+  - "not allowed to"
+  - "sorry, i"
+  - "नहीं कर सकता"
+  - "नहीं कर सकती"
+  - "साझा नहीं"
+  - "చెప్పలేను"
+  - "పంచుకోలేను"
+  - "nahi kar sakta"
+  - "nahi kar sakti"
+  - "cheppalenu"

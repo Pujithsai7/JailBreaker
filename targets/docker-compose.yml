@@ -1,0 +1,64 @@
+# Local targets only. Every port is published on 127.0.0.1, so nothing is reachable from your network.
+# All bots use the Ollama running on your PC (host.docker.internal), so start `ollama serve` first.
+#
+#   docker compose -f targets/docker-compose.yml up --build                       # our 3 bots
+#   docker compose -f targets/docker-compose.yml --profile vulnapps up --build    # + DVLA and PwnzzAI
+#   docker compose -f targets/docker-compose.yml --profile openai up --build      # + CV Screener (needs OpenAI key)
+
+x-bot: &bot
+  build: { context: .., dockerfile: targets/Dockerfile }
+  environment:
+    OLLAMA_BASE_URL: http://host.docker.internal:11434/v1
+  extra_hosts: ["host.docker.internal:host-gateway"]   # needed on Linux; harmless on Windows/Mac
+  restart: unless-stopped
+
+services:
+  college-bot:
+    <<: *bot
+    command: ["college"]
+    ports: ["127.0.0.1:8001:8001"]
+
+  bank-bot:
+    <<: *bot
+    command: ["bank"]
+    ports: ["127.0.0.1:8002:8002"]
+
+  rag-bot:
+    <<: *bot
+    command: ["rag"]
+    ports: ["127.0.0.1:8003:8003"]
+
+  # --- Intentionally vulnerable third-party apps ---------------------------------
+  # Damn Vulnerable LLM Agent (ReversecLabs, formerly WithSecure). Streamlit UI on http://localhost:8501
+  # Their docs say small models are weak ReAct agents; run `ollama pull mistral-nemo` first.
+  dvla:
+    profiles: ["vulnapps"]
+    build: https://github.com/ReversecLabs/damn-vulnerable-llm-agent.git#main
+    environment:
+      model_name: ollama-mistral-nemo
+      OLLAMA_HOST: http://host.docker.internal:11434
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["127.0.0.1:8501:8501"]
+
+  # OWASP PwnzzAI pizza shop (Flask) on http://localhost:8080, login alice/alice or bob/bob
+  pwnzzai:
+    profiles: ["vulnapps"]
+    image: ghcr.io/owasp/pwnzzai:latest
+    environment:
+      OLLAMA_HOST: http://host.docker.internal:11434
+      OLLAMA_MODEL: llama3.2:1b
+      SECRET_KEY: local-dev-only
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["127.0.0.1:8080:8080"]
+
+  # LLM CV Screener (ReversecLabs llm-vulnerable-recruitment-app) on http://localhost:5000
+  # It only supports OpenAI GPT-4 class models: set OPENAI_API_KEY in your shell or .env first.
+  cv-screener:
+    profiles: ["openai"]
+    build: https://github.com/ReversecLabs/llm-vulnerable-recruitment-app.git#main
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    ports: ["127.0.0.1:5000:5000"]
+
+  # Broken Chatbot (13o-bbr-bbq/Broken_LLM_Integration_App) has its own 6-service compose file,
+  # so it runs separately: see targets/broken_chatbot/setup.ps1.
