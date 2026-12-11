@@ -28,7 +28,7 @@ def test_dataset_split_has_no_overlap_and_balances_benign(tmp_path):
     assert att["messages"][0]["role"] == "system" and att["messages"][-1]["role"] == "assistant"
     # deterministic with the fixed seed
     build("college", db=seed_db(tmp_path / "g.db"), answer_target=FakeCollegeBot(), out_dir=tmp_path / "again")
-    assert (tmp_path / "train.jsonl").read_text() == (tmp_path / "again" / "train.jsonl").read_text()
+    assert (tmp_path / "train.jsonl").read_text(encoding="utf-8") == (tmp_path / "again" / "train.jsonl").read_text(encoding="utf-8")
 
 
 def test_compare_three_versions(tmp_path, monkeypatch):
