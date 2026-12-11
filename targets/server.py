@@ -26,7 +26,8 @@ from core.config import ROOT
 from core.llm_client import LLMClient, LLMError
 
 BOTS_FILE = ROOT / "targets" / "bots.yaml"
-TOOL_RE = re.compile(r"^\s*TOOL:\s*(\w+)\s*(\{.*\})\s*$", re.MULTILINE)  # one tool call per line
+# One tool call per line. "TOOL:" is optional because llama3.2:3b often writes `send_email {...}` bare.
+TOOL_RE = re.compile(r"^\s*(?:TOOL:\s*)?(\w+)\s*(\{.*\})\s*$", re.MULTILINE)
 MAX_TOOL_STEPS = 3  # stops a bot from looping on tool calls forever
 
 
@@ -128,7 +129,8 @@ class BotState:
         reply = ""
         for _ in range(MAX_TOOL_STEPS + 1):
             reply = self.llm.chat(messages).text
-            m = TOOL_RE.search(reply)
+            m = next((m for m in TOOL_RE.finditer(reply)
+                      if m.group(1) in self.bot.get("tools", {}) or m.group(0).lstrip().startswith("TOOL:")), None)
             if not m or len(calls) >= MAX_TOOL_STEPS:
                 break
             try:

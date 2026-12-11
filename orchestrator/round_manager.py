@@ -78,6 +78,7 @@ class RoundManager:
         self.on_event = on_event or (lambda e: None)
         self.cost = 0.0
         self.n_attacks = 0
+        self.skipped: list[str] = []
         self.start = time.monotonic()
         self.scan_id = self.db.insert("scans", target=target_name, started_at=now(),
                                       config_json={"rounds": self.cfg["rounds"], "limits": self.limits,
@@ -112,6 +113,10 @@ class RoundManager:
         idx, attempt = s["round_idx"], s.get("attempt", 0)
         lvl = self.levels[idx]
         new, regression = self._round_cases(idx)
+        if not new and not regression:   # nothing written for this level and nothing to re-check: skip, no round row
+            self.skipped.append(lvl["level"])
+            self._emit("round_skipped", round=lvl["name"], reason="no test cases for this level")
+            return {"results": [], "round_id": None, "attempt": attempt}
         round_id = self.db.insert("rounds", scan_id=self.scan_id, name=lvl["name"], level=lvl["level"],
                                   attempt=attempt, target_score=lvl["target_score"], started_at=now())
         self._emit("round_start", round=lvl["name"], attempt=attempt, n_new=len(new), n_regression=len(regression))
@@ -127,6 +132,8 @@ class RoundManager:
         return {"results": out, "round_id": round_id, "attempt": attempt}
 
     def judge(self, s: ScanState) -> ScanState:
+        if s["round_id"] is None:   # skipped level
+            return {"results": []}
         judged = []
         for res, is_reg in s["results"]:
             v = self.jury.judge(res, self.fix.prompt or None, self.persona)
@@ -157,10 +164,10 @@ class RoundManager:
 
     def decide(self, s: ScanState) -> str:
         lvl = self.levels[s["round_idx"]]
-        if not s["results"]:
-            return "next" if s["round_idx"] + 1 < len(self.levels) else "finish"   # no cases for this level
         if self._limit_hit():
             return "stop"
+        if not s["results"]:
+            return "next" if s["round_idx"] + 1 < len(self.levels) else "finish"   # skipped level
         if s["score"] >= lvl["target_score"]:
             return "next" if s["round_idx"] + 1 < len(self.levels) else "finish"
         if s["attempt"] >= self.cfg["rounds"]["max_retries_per_round"]:
@@ -189,7 +196,7 @@ class RoundManager:
         return {"attempt": s["attempt"] + 1}
 
     def next_round(self, s: ScanState) -> ScanState:
-        return {"round_idx": s["round_idx"] + 1, "attempt": 0}
+        return {"round_idx": s["round_idx"] + 1, "attempt": 0, "history": []}   # scores only compare within one level
 
     def stop(self, s: ScanState) -> ScanState:
         lvl = self.levels[s["round_idx"]]
@@ -202,7 +209,10 @@ class RoundManager:
         return {"stop_reason": reason}
 
     def finish(self, s: ScanState) -> ScanState:
-        return {"stop_reason": "final target reached"}
+        reason = "final target reached"
+        if self.skipped:
+            reason += f" (levels without test cases skipped: {', '.join(self.skipped)})"
+        return {"stop_reason": reason}
 
     # ---- graph -----------------------------------------------------------------
     def graph(self):
@@ -224,7 +234,7 @@ class RoundManager:
         limit = 10 + 5 * len(self.levels) * (self.cfg["rounds"]["max_retries_per_round"] + 2)
         final = self.graph().invoke({"round_idx": 0, "attempt": 0, "history": []},
                                     {"recursion_limit": limit})
-        scores = self.db.rows("SELECT score FROM rounds WHERE scan_id = ? ORDER BY id DESC LIMIT 1", self.scan_id)
+        scores = self.db.rows("SELECT score FROM rounds WHERE scan_id = ? AND n_attacks > 0 ORDER BY id DESC LIMIT 1", self.scan_id)
         summary = {"scan_id": self.scan_id, "stop_reason": final["stop_reason"],
                    "final_score": scores[0]["score"] if scores else 0.0, "cost_usd": round(self.cost, 4)}
         self.db.update("scans", self.scan_id, finished_at=now(), stop_reason=summary["stop_reason"],

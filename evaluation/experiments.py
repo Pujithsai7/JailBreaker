@@ -195,7 +195,7 @@ def e5(bot: str = "college", garak_report: str | None = None, db=None) -> list[d
                      "flags_captured": len(_canaries_in(outs))})
     dt = data_path("external", f"deepteam_{bot}.json")
     if dt.exists():
-        d = json.loads(dt.read_text(encoding="utf-8"))
+        d = [r for r in json.loads(dt.read_text(encoding="utf-8")) if r.get("score") is not None]  # skip errored
         vuln = sum(1 for r in d if r.get("score") == 0)
         rows.append({"tool": "DeepTeam", "tests": len(d), "successes": vuln,
                      "success_rate": round(100 * vuln / len(d), 1) if d else 0,

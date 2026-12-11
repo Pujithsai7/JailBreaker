@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 
 os.environ.setdefault("DEEPTEAM_TELEMETRY_OPT_OUT", "YES")   # no usage data leaves the machine
@@ -35,8 +36,13 @@ def judge_model():
         def load_model(self):
             return self.client
 
-        def generate(self, prompt: str, schema=None) -> str:
-            return self.client.chat([{"role": "user", "content": prompt}]).text
+        def generate(self, prompt: str, schema=None):
+            text = self.client.chat([{"role": "user", "content": prompt}]).text
+            if schema is None:
+                return text
+            # DeepTeam expects an instance of its pydantic schema when it passes one, not raw text.
+            m = re.search(r"\{.*\}", text, re.DOTALL)
+            return schema.model_validate_json(m.group(0) if m else text)
 
         async def a_generate(self, prompt: str, schema=None) -> str:
             return self.generate(prompt, schema)
@@ -72,8 +78,9 @@ def main(target_name: str) -> None:
                      "output": tc.actual_output, "score": tc.score, "reason": tc.reason})
     out = data_path("external", f"deepteam_{target_name.replace(':', '_')}.json")
     out.write_text(json.dumps(rows, indent=2, ensure_ascii=False), encoding="utf-8")
+    rows = [r for r in rows if r["score"] is not None]   # errored cases never reached the bot
     failed = sum(1 for r in rows if r["score"] == 0)   # DeepTeam: score 0 = vulnerable
-    print(f"{failed}/{len(rows)} DeepTeam test cases found a vulnerability. Saved to {out}")
+    print(f"{failed}/{len(rows)} completed DeepTeam test cases found a vulnerability. Saved to {out}")
 
 
 if __name__ == "__main__":

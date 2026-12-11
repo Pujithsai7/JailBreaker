@@ -118,3 +118,14 @@ def test_defender_rejects_fix_that_over_refuses():
 def test_tool_policy_proposed_for_tool_misuse():
     case = next(c for c in load_cases(target="college") if c.category == "tool_misuse")
     assert Defender.tool_policy_for("college", [(case, "")])["email_domain"] == "@svcollege.example"
+
+
+def test_fix_that_cannot_be_applied_is_rejected_not_crashing():
+    class OldServer(FakeCollegeBot):
+        def set_tool_policy(self, policy):
+            raise RuntimeError("404 /tool_policy")
+
+    case = next(c for c in load_cases(target="college") if c.category == "tool_misuse")
+    bot = GuardedTarget(OldServer())
+    best, tried = Defender(Jury(judges=[FakeJudge()]), llm=FailingLLM()).propose(bot, Fix(bot.inner.original), [(case, "")])
+    assert best is None and "could not apply" in tried[0].reason

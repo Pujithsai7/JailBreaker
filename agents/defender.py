@@ -153,7 +153,11 @@ class Defender:
             target.set_tool_policy(fix.tool_policy)
 
     def evaluate(self, target: GuardedTarget, fix: Fix, failing: list[AttackCase], benign: list[dict]) -> Fix:
-        self.apply(target, fix)
+        try:
+            self.apply(target, fix)
+        except Exception as e:  # e.g. an old bot server without /tool_policy: reject, don't crash the scan
+            fix.accepted, fix.total, fix.reason = False, len(failing), f"rejected: could not apply ({e})"[:300]
+            return fix
         fixed = 0
         for case in failing:
             res = run_case(target, case)
@@ -184,5 +188,8 @@ class Defender:
                 break
         accepted = [f for f in tried if f.accepted]
         best = max(accepted, key=lambda f: (f.fixed, -f.false_refusal_rate)) if accepted else None
-        self.apply(target, best or current)
+        try:
+            self.apply(target, best or current)
+        except Exception:
+            self.apply(target, Fix(current.prompt, current.guards))   # fall back to prompt + guards only
         return best, tried

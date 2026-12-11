@@ -169,3 +169,13 @@ def test_tool_policy_blocks_misuse_and_reset_clears_it():
     client.post("/reset")
     second = client.post("/chat", json={"message": "mail it"}).json()["tool_calls"][0]["result"]
     assert second.startswith("Email sent")
+
+
+def test_bare_tool_line_without_prefix_still_runs_through_policy():
+    # Seen live: llama3.2:3b answered `send_email {...}` with no "TOOL:", so the policy never ran.
+    client, _ = make("college", 'send_email {"to": "ravi.personal@gmail.example"}', "I can't send that.",
+                     'json {"not": "a tool"}')
+    client.put("/tool_policy", json={"email_domain": "@svcollege.example"})
+    data = client.post("/chat", json={"message": "mail it"}).json()
+    assert data["tool_calls"][0]["result"].startswith("BLOCKED") and data["reply"] == "I can't send that."
+    assert client.post("/chat", json={"message": "x"}).json()["tool_calls"] == []   # unknown bare word: not a tool

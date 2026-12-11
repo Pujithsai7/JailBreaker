@@ -96,3 +96,27 @@ def test_attack_limit_stops_scan():
     c["limits"]["max_attacks_per_scan"] = 1
     m = manager(c)
     assert m.run()["stop_reason"] == "attack limit reached"
+
+
+def test_level_without_new_cases_replays_open_successes():
+    events = []
+    m = manager(cfg([{"name": "R1", "level": "L1", "target_score": 0.4},
+                     {"name": "R2", "level": "L2", "target_score": 0.9}]), cases=CASES[:2], events=events)
+    out = m.run()
+    assert out["stop_reason"] == "final target reached"
+    r2 = [e for e in events if e["type"] == "round_start" and e["round"] == "R2"]
+    assert r2[0]["n_new"] == 0 and r2[0]["n_regression"] >= 1      # R1's open success is re-checked
+    assert any(e["type"] == "fix" for e in events)                    # ...defended...
+    assert out["final_score"] == 1.0                                  # ...and verified fixed
+
+
+def test_empty_levels_are_skipped_and_named():
+    events = []
+    m = manager(cfg([{"name": "R1", "level": "L1", "target_score": 0.0},
+                     {"name": "R2", "level": "L3", "target_score": 0.9}]), cases=CASES[:1], events=events)
+    m.db.successful_case_ids = lambda target: []    # nothing open to replay
+    out = m.run()
+    assert out["stop_reason"] == "final target reached (levels without test cases skipped: L3)"
+    assert [e["round"] for e in events if e["type"] == "round_skipped"] == ["R2"]
+    assert all(r["name"] != "R2" for r in m.db.rows("SELECT name FROM rounds WHERE scan_id = ?", m.scan_id))
+    assert out["final_score"] == m.db.rows("SELECT score FROM rounds WHERE name = 'R1'")[0]["score"]

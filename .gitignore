@@ -6,3 +6,5 @@ data/*
 !data/.gitkeep
 .pytest_cache/
 targets/vendor/
+.venv*/
+targets/broken_chatbot/backend.env

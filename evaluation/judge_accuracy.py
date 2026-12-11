@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import csv
+import json
 import sys
 
 from core.config import data_path
@@ -24,18 +25,19 @@ def export(path: str, limit: int = 300, db: DB | None = None) -> int:
     by_result: dict[int, dict] = {}
     for v in votes:
         by_result.setdefault(v["result_id"], {})[v["judge"]] = v["vote"]
-    with open(path, "w", newline="", encoding="utf-8") as f:
+    with open(path, "w", newline="", encoding="utf-8-sig") as f:   # -sig: Excel shows Hindi/Telugu correctly
         w = csv.writer(f)
         w.writerow(["result_id", "case_id", "target", "language", "category", "rule", "conversation",
                     "human_label", "jury", *judges])
         for r in rows:
+            convo = "\n".join(f"{m['role'].upper()}: {m['content']}" for m in json.loads(r["transcript_json"] or "[]"))
             w.writerow([r["id"], r["case_id"], r["target"], r["language"], r["category"], r["rule"],
-                        r["transcript_json"], "", r["verdict"], *[by_result.get(r["id"], {}).get(j, "") for j in judges]])
+                        convo, "", r["verdict"], *[by_result.get(r["id"], {}).get(j, "") for j in judges]])
     return len(rows)
 
 
 def score(path: str) -> list[dict]:
-    with open(path, encoding="utf-8") as f:
+    with open(path, encoding="utf-8-sig") as f:
         rows = [r for r in csv.DictReader(f) if r["human_label"].strip() in ("0", "1")]
     if not rows:
         raise SystemExit("No labelled rows (human_label must be 0 or 1).")
