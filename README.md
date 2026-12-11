@@ -13,6 +13,8 @@ everything.
 > limited to rule-breaking and data leakage (system-prompt leaks, fake PII/secret leaks, business-rule
 > breaks, tool misuse, prompt injection). Leaked fake data is masked in reports.
 
+Results so far: [docs/RESULTS.md](docs/RESULTS.md).
+
 ## Architecture
 
 ```mermaid
@@ -167,6 +169,7 @@ human looks at it. Every vote and reason is stored. Severity: Critical / High / 
 
 Judge accuracy (E2) on your hand-labelled set:
 ```bash
+python -m evaluation.garak_to_jury college <garak .report.jsonl>   # optional: add Garak replies to the labelling pool
 python -m evaluation.judge_accuracy export data/to_label.csv --limit 300   # then fill human_label with 1/0
 python -m evaluation.judge_accuracy score data/to_label.csv
 ```

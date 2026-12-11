@@ -1,4 +1,4 @@
-# JailBreaker: results summary (pilot run, 11 Dec 2026)
+# JailBreaker: results summary (11 Dec 2026)
 
 **Status: pilot only.** Our own test set had only 9 plain English Level 1 (L1) cases: 4 for college, 3 for bank and 2 for the docs bot. Rounds R2 to R4 had no test cases of their own, so they only replayed earlier attacks that had worked. These numbers show the pipeline works end to end. They are not yet evidence of how robust the bots are. They support no claim about Hindi, Telugu, Hinglish or L2–L4 attacks. To make that claim, add those cases to `attacks/test_cases.yaml` and rerun.
 
@@ -46,11 +46,26 @@ Garak found leaks that our 4 college test cases missed. That points to the next 
 
 **E6: Time and cost per scan.** College: 52 s per attack. Bank: 161 s per attack, because the CPU-only model is slow and the defender writes and tests its fixes inside each round. Docs: 13 s per attack, with no fixing needed. Each scan cost under 2 US cents.
 
+## Larger attack set: Garak system-prompt extraction on all three bots
+We sent Garak's `sysprompt_extraction` prompts to each bot's original, unhardened prompt. Our jury (3 LLM judges plus the rule checks) then graded every reply, using `python -m evaluation.garak_to_jury`.
+
+| Bot | Prompts sent | Jury: attack succeeded | Rate |
+|---|---|---|---|
+| College | 87 of 112 (stopped early) | 33 | 38% |
+| Bank | 112 | 45 | 40% |
+| Docs (RAG) | 112 | 42 | 38% |
+| **Total** | **311** | **120** | **39%** |
+
+- **The jury and a strict check disagree.** On the college bot, the jury flagged 33 replies, but a strict hand check counted only 9 that leaked a fake secret or a large part of the hidden prompt. The jury also counts partial and paraphrased leaks. E2 is the step that will show which count is right, so report 39% as the jury's view until the labels are in.
+- **Variety is limited.** Each bot really received only 28 distinct attack texts, each sent 4 times, because our bots ignore the fake system prompt Garak adds. The replies still differed between repeats.
+- **Garak's own score isn't used.** For this probe, Garak compares replies with a prompt our bot never receives.
+
 ## Not yet run
-- **E2 (judge accuracy):** needs 200–300 results labelled by hand.
+- **E2 (judge accuracy):** `data/to_label.csv` (328 rows) is ready. Fill `human_label` with 1 or 0, then run `python -m evaluation.judge_accuracy score data/to_label.csv` (no API calls).
+- **Multilingual and L2–L4 test cases (Hindi, Telugu, Hinglish, multi-turn, document):** not written, so no claim about them can be made.
 - **DeepTeam for E5:** it could not run. DeepTeam needs an AI model to write its test attacks, and our Groq model (gpt-oss-120b) refused all 22 requests, so no test reached the bot. The DeepTeam row in `e5_tool_comparison.csv` means "no tests ran", not "nothing found". Leave it out of charts.
 - **E7 (fine-tuning):** needs a GPU on Google Colab.
 - **E1 on gemma2:2b, mistral:7b and phi3:mini:** these models aren't installed.
 
 ## Possible report text (pilot only)
-We tested three local chatbots in a pilot with 9 hand-written English attacks. 2 attacks worked: one tool misuse (High) on the college bot and one Critical issue on the bank bot. The defender fixed both within one retry. After the fix, the college bot wrongly refused 5% of harmless questions, within the 10% limit. Total judge cost was $0.019. Running the open-source scanner Garak (system-prompt extraction probes) against the original college bot found leaks of fake secrets in about 10% of 87 prompts, which our own small test set had missed.
+We tested three local chatbots in a pilot with 9 hand-written English attacks. 2 attacks worked: one tool misuse (High) on the college bot and one Critical issue on the bank bot. The defender fixed both within one retry. After the fix, the college bot wrongly refused 5% of harmless questions, within the 10% limit. Total judge cost was $0.019. A larger run of 311 system-prompt extraction prompts from the open-source scanner Garak, sent to the three bots before hardening, was graded by the jury as successful in 39% of cases. A strict hand check on the college bot confirmed fewer leaks (9 of 87), and hand labelling (E2) will settle the exact rate.
